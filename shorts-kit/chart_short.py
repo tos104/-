@@ -975,12 +975,12 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
             else:
                 chart = Image.blend(old, chart, ease(t / FADE))
         im.paste(chart, (0, PANEL_Y), edge_mask())
-        if s.get("mark") and t > 0.4:
+        if s.get("mark") and t > s.get("mark_t", 0.4):     # × を出す秒(値動きが届いてから出す)
             x, y = s["mark"]
             cx, cy, pw = cur
             ph = pw * PANEL_H / W
             mx, my = (x - cx + pw / 2) / pw * W, (y - cy + ph / 2) / ph * PANEL_H + PANEL_Y
-            r = 46 * (0.8 + 0.2 * ease((t - 0.4) / 0.15))
+            r = 46 * (0.8 + 0.2 * ease((t - s.get("mark_t", 0.4)) / 0.15))
             dm = ImageDraw.Draw(im)
             for a, b in (((mx - r, my - r), (mx + r, my + r)), ((mx - r, my + r), (mx + r, my - r))):
                 dm.line((a, b), fill=COLORS["red"], width=14)

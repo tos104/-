@@ -896,6 +896,8 @@ def draw_steps(im, t, dur, s):
             if p <= 0:
                 continue
             col = COLORS.get(it.get("color"), gray)
+            if it.get("old_from") is not None and st >= it["old_from"]:
+                col = (205, 210, 218)        # 引き直す前の線は薄く残す
             if it["type"] == "band":         # 抵抗帯(値動きと一緒に右へ伸ばす)
                 bx0 = X(it["x"][0])
                 if not front:

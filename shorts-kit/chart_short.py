@@ -1002,13 +1002,13 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
     if s.get("card"):
         f = font(F_CAP, 52)
         lines = wrap(s["card"], f, CAP_W)
-        y0 = PANEL_Y + PANEL_H / 2 - len(lines) * 74 / 2
+        y0 = s.get("card_y", PANEL_Y + PANEL_H / 2 - len(lines) * 74 / 2)
         for j, line in enumerate(lines):
             d.text((W / 2 - f.getlength(line) / 2, y0 + j * 74), line, font=f, fill=INK)
     if sc.get("footer"):
         centered(d, 1480, sc["footer"], font(F_TAG, 34), (70, 76, 84))
     if s.get("cta"):            # 下の免責と同時に出す(ずらさない)
-        centered(d, PANEL_Y + 120, s["cta"], font(F_HEAD, 58), COLORS["blue"])
+        centered(d, s.get("cta_y", PANEL_Y + 120), s["cta"], font(F_HEAD, 58), COLORS["blue"])
     if s.get("rec_tag") and head is not None:
         hw, hh = head.size
         hm = (np.asarray(head).astype(np.float32) * np.array(BG, np.float32) / 255).astype(np.uint8)

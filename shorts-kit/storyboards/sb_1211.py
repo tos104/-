@@ -85,15 +85,11 @@ def summary(im, k=1.0):
         ok = np.abs(ys - med) < 18
         g = np.arange(1306, 2490, 6)
         return g, np.convolve(np.pad(np.interp(g, xs[ok], ys[ok]), 3, mode="edge"), np.ones(7) / 7, "valid")
-    hx = np.array([h[0] for h in t["hl"]], float); hm = np.array([(h[1] + h[2]) / 2 for h in t["hl"]])
-    hh = np.array([h[1] for h in t["hl"]], float)
-    hm = np.where(hx >= 2482, hh, hm)                      # 最後は高値(ヒゲ)でチャネル上限まで届かせる
-    g = np.arange(1306, 2490, 6)
-    pm = np.convolve(np.pad(np.interp(g, hx, hm), 1, mode="edge"), np.ones(3) / 3, "valid")
     CH = lambda y0: (lambda x: y0 - 0.2476 * (x - 1440))      # 9136 で実測したチャネル(上・真ん中の点線・下)
     up = CH(684)
-    path = [(X(x), Y(y)) for x, y in zip(g, pm)] + [(X(2494), Y(up(2494)))]
-    BUY = (2200, float(np.interp(2200, g, pm)))            # 切り下げラインを実体で上に抜けた足(録画 9136 で実測)
+    # 値動きは高値・安値の山と谷を結ぶ(安値がチャネルの下の線に、最後の高値が上の線に触れるように)
+    path = [(X(x), Y(y)) for x, y in t["path_swing"]]
+    BUY = tuple(t["buy"])                                   # 切り下げラインを上に抜けた所
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); dl = ImageDraw.Draw(layer)
     for (fa, fb, cu, cd) in [("orange", "green", (245, 215, 90, 80), (110, 205, 130, 70)), ("red", "blue", (235, 110, 100, 80), (80, 130, 230, 70))]:
         ms = t["ma_smooth"]

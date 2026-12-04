@@ -398,7 +398,15 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None):
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
     for c, col in enumerate(cols):
         x = x_left + (len(cols) - 1 - c) * pitch_x + size / 2
-        for r, ch in enumerate(col.replace("→", "↓")):
+        col = col.replace("→", "↓")
+        cells, j = [], 0                  # 2 桁の数字は 1 マスに横に並べる(縦中横)
+        while j < len(col):
+            if col[j:j + 2].isascii() and col[j:j + 2].isdigit() and len(col[j:j + 2]) == 2 and \
+                    not (j + 2 < len(col) and col[j + 2].isdigit()):
+                cells.append(col[j:j + 2]); j += 2
+            else:
+                cells.append(col[j]); j += 1
+        for r, ch in enumerate(cells):
             if n <= 0:
                 break
             n -= 1
@@ -406,12 +414,17 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None):
             tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
             td = ImageDraw.Draw(tile)
             kw = dict(font=f, fill=fill + (255,), stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
-            if ch in TATE_ROT and ord(ch) < 0x3000:      # 半角の記号は vert で縦にならないので回す
+            if len(ch) == 2:                             # 縦中横: 2 桁をマスの幅に収めて中央に
+                fs = font(f.path, int(size * 0.72))
+                td.text((size, size), ch, font=fs, anchor="mm", fill=fill + (255,), stroke_width=max(4, size // 10),
+                        stroke_fill=BG + (255,))
+            elif ch in TATE_ROT and ord(ch) < 0x3000:      # 半角の記号は vert で縦にならないので回す
                 td.text((size, size), ch, anchor="mm", **kw)
                 tile = tile.rotate(-90)
             else:
                 try:
-                    td.text((size / 2, size + size * 0.38), ch, anchor="ls", features=["vert"], **kw)
+                    adv = f.getlength(ch, features=["vert"])  # 半角(英数字)は字幅が狭いので、字幅の中心をマスの中心に
+                    td.text((size - adv / 2, size + size * 0.38), ch, anchor="ls", features=["vert"], **kw)
                 except Exception:                         # raqm が無い環境
                     td.text((size, size), ch, anchor="mm", **kw)
             layer.alpha_composite(tile, (int(x - size), int(y - size)))

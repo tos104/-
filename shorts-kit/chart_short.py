@@ -158,10 +158,13 @@ class Charts:
                              Image.BICUBIC, fillcolor=BG)
 
 
+EDGE_FADE = 70                # 帯の上下をぼかす幅(px)。台本の "edge_fade" で変える
+
+
 def edge_mask(_cache=[]):
     """帯の上下 70px を背景に溶かす(切り抜きの直線の縁を見せない)。"""
     if not _cache:
-        ramp = np.clip(np.minimum(np.arange(PANEL_H), PANEL_H - 1 - np.arange(PANEL_H)) / 70, 0, 1)
+        ramp = np.clip(np.minimum(np.arange(PANEL_H), PANEL_H - 1 - np.arange(PANEL_H)) / max(1, EDGE_FADE), 0, 1)
         _cache.append(Image.fromarray((np.repeat(ramp[:, None], W, 1) * 255).astype(np.uint8), "L"))
     return _cache[0]
 
@@ -1195,6 +1198,8 @@ def main():
     global FPS, F_HEAD, F_CAP, F_TAG, BG, PANEL_Y, PANEL_H
     PANEL_Y = sc.get("panel_y", PANEL_Y)
     PANEL_H = sc.get("panel_h", PANEL_H)          # 帯の高さ(セーフゾーンに合わせて変える時)
+    global EDGE_FADE
+    EDGE_FADE = sc.get("edge_fade", EDGE_FADE)    # ぼかしで見えない所が邪魔な時は小さく(2026-12-04 ユーザー指摘)
     BG = tuple(sc.get("bg", BG))
     FPS = sc.get("fps", FPS)
     F_HEAD = os.path.join(HERE, "fonts", sc["font_head"]) if "font_head" in sc else F_HEAD

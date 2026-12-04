@@ -947,6 +947,54 @@ def draw_steps(im, t, dur, s):
     d.text((g["xmap"][-1][1], g.get("tag_y", 1500)), "模式図", font=font(F_TAG, 30), fill=(90, 96, 104), anchor="rm")
 
 
+_EXT = {}
+
+
+def candle_extent(sc, charts, name):
+    """スクショのローソク足の上端・下端を、基準座標で列ごとに返す(x, top, bottom)。"""
+    if name not in _EXT:
+        a = pic_image(sc, charts, name)
+        dark = a.max(axis=2) < 70
+        fx, fy, k = pic_map(sc, {"pic": name})
+        L = sc["pics"][name]["L"] - sc["ref"]["L"]
+        xs, tops, bots = [], [], []
+        for x in range(0, a.shape[1], 2):
+            c = np.flatnonzero(dark[:, x])
+            if len(c):
+                xs.append(x - L)
+                tops.append(sc["ref"]["y158"] + (c.min() - sc["pics"][name]["y158"]) / k)
+                bots.append(sc["ref"]["y158"] + (c.max() - sc["pics"][name]["y158"]) / k)
+        _EXT[name] = (np.array(xs, float), np.array(tops), np.array(bots))
+    return _EXT[name]
+
+
+def fit_view(sc, charts, s, t, cur):
+    """表示範囲に入るローソク足(出ている所まで)が上下で切れないように、縦の位置を合わせ、入らなければ引く。
+    チャートの見切れは禁止(2026-12-04 ユーザー指摘)。"""
+    cx, cy, w = cur
+    xs, tops, bots = candle_extent(sc, charts, s["pic"])
+    edge = None
+    if s.get("reveal"):
+        x0, x1 = s["reveal"]["x"]
+        edge = x0 + (x1 - x0) * min(1.0, t / s["reveal"].get("until", s["dur"]))
+    for _ in range(3):
+        sel = (xs >= cx - w / 2) & (xs <= cx + w / 2)
+        if edge is not None:
+            sel &= xs <= edge
+        if not sel.any():
+            return [cx, cy, w]
+        top, bot = tops[sel].min(), bots[sel].max()
+        margin = 0.12          # 丸や点が帯の端で切れないよう余白
+        need = (bot - top) / (1 - 2 * margin)
+        h = w * PANEL_H / W
+        if need > h:
+            w = need * W / PANEL_H
+        h = w * PANEL_H / W
+        lo, hi = bot - h * (1 - margin), top - h * margin    # 中心がこの範囲にあれば上下とも入る
+        cy = min(max(cy, lo + h / 2), hi + h / 2)
+    return [cx, cy, w]
+
+
 def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
     if s.get("diagram") == "steps":
         draw_steps(im, t, dur, s)
@@ -959,6 +1007,8 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
         for tp in s.get("punch", []):     # 決め手の場面で一瞬寄って戻る
             q = min(1.0, max(0.0, (t - tp) / 0.4))
             cur[2] *= 1 - 0.07 * np.sin(np.pi * q)
+        if sc.get("fit_y") and "pic" in s:
+            cur = fit_view(sc, charts, s, t, cur)
         chart, head = source(sc, charts, s, t, cur)
         prev = sc["shots"][i - 1] if i else None
         same_view = prev and "card" not in prev and "diagram" not in prev and \

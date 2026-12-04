@@ -885,44 +885,53 @@ def draw_steps(im, t, dur, s):
         d.line(pa, fill=tuple(rb["a_color"]), width=4, joint="curve")
     d = ImageDraw.Draw(im)
     gray = (90, 90, 96)
-    for it in g["items"]:          # 段階が来たら 0.4 秒で描く
-        if st < it["step"]:
-            continue
-        p = ease((t - steps[it["step"]]["t"] - it.get("dt", 0)) / 0.4)
-        if p <= 0:
-            continue
-        col = COLORS.get(it.get("color"), gray)
-        if it["type"] == "band":         # ネックラインの抵抗帯(値動きと一緒に右へ伸ばす)
-            bx0 = X(it["x"][0])
-            bx1 = X(min(it["x"][1], max(x_now, it["x"][0])))
-            d.rectangle((bx0, Y(it["y"][0]), max(bx0 + 1, bx1), Y(it["y"][1])), fill=(198, 216, 236),
-                        outline=COLORS["blue"], width=4)
-            if it.get("label"):
-                d.text((bx0 + 8, Y(it["y"][1]) + 10), it["label"], font=font(F_HEAD, 30), fill=COLORS["blue"])
-        elif it["type"] == "line":
-            (ax, ay), (bx, by) = P(it["p"][0]), P(it["p"][1])
-            d.line((ax, ay, ax + (bx - ax) * p, ay + (by - ay) * p), fill=col, width=it.get("width", 5))
-            if it.get("label") and p >= 1:
-                d.text((bx + 10, by), it["label"], font=font(F_HEAD, 30), fill=col, anchor="lm")
-        elif it["type"] == "poly":       # 三尊の形(左肩・頭・右肩)
-            pts = poly_part([P(q) for q in it["points"]], p)
-            if len(pts) > 1:
-                d.line(pts, fill=col, width=it.get("width", 6), joint="curve")
-            if p >= 1:
-                for lx, ly, txt in it.get("labels", []):
-                    d.text(P((lx, ly)), txt, font=font(F_HEAD, 32), fill=col, anchor="md",
-                           stroke_width=5, stroke_fill=BG)
-        elif it["type"] == "dot":        # エントリーの点
-            x, y = P((it["x"], it["y"]))
-            r = 14 * p
-            d.ellipse((x - r, y - r, x + r, y + r), fill=col, outline=(255, 255, 255), width=4)
-            if p >= 1 and it.get("text"):
-                dx, dy = it.get("text_dxy", [26, 0])
-                d.text((x + dx, y + dy), it["text"], font=font(F_HEAD, 32), fill=col, anchor=it.get("anchor", "lm"),
-                       stroke_width=5, stroke_fill=BG)
+    kw = dict(stroke_width=6, stroke_fill=BG)
+    def items(front):
+        """front=False: 帯・線(値動きの後ろ)/ front=True: 点と文字(一番手前。2026-12-04 ユーザー指摘)"""
+        d = ImageDraw.Draw(im)
+        for it in g["items"]:          # 段階が来たら 0.4 秒で描く
+            if st < it["step"]:
+                continue
+            p = ease((t - steps[it["step"]]["t"] - it.get("dt", 0)) / 0.4)
+            if p <= 0:
+                continue
+            col = COLORS.get(it.get("color"), gray)
+            if it["type"] == "band":         # 抵抗帯(値動きと一緒に右へ伸ばす)
+                bx0 = X(it["x"][0])
+                if not front:
+                    bx1 = X(min(it["x"][1], max(x_now, it["x"][0])))
+                    d.rectangle((bx0, Y(it["y"][0]), max(bx0 + 1, bx1), Y(it["y"][1])), fill=(198, 216, 236),
+                                outline=COLORS["blue"], width=4)
+                elif it.get("label"):
+                    d.text((bx0 + 8, Y(it["y"][1]) + 10), it["label"], font=font(F_HEAD, 32), fill=COLORS["blue"], **kw)
+            elif it["type"] == "line":
+                (ax, ay), (bx, by) = P(it["p"][0]), P(it["p"][1])
+                if not front:
+                    d.line((ax, ay, ax + (bx - ax) * p, ay + (by - ay) * p), fill=col, width=it.get("width", 5))
+                elif it.get("label") and p >= 1:
+                    d.text((bx + 10, by), it["label"], font=font(F_HEAD, 30), fill=col, anchor="lm", **kw)
+            elif it["type"] == "poly":       # 三尊の形(左肩・頭・右肩)
+                pts = poly_part([P(q) for q in it["points"]], p)
+                if not front:
+                    if len(pts) > 1:
+                        d.line(pts, fill=col, width=it.get("width", 6), joint="curve")
+                elif p >= 1:
+                    for lx, ly, txt in it.get("labels", []):
+                        d.text(P((lx, ly)), txt, font=font(F_HEAD, 32), fill=col, anchor="md", **kw)
+            elif it["type"] == "dot" and front:   # エントリー・決済の点
+                x, y = P((it["x"], it["y"]))
+                r = 14 * p
+                d.ellipse((x - r, y - r, x + r, y + r), fill=col, outline=(255, 255, 255), width=4)
+                if p >= 1 and it.get("text"):
+                    dx, dy = it.get("text_dxy", [26, 0])
+                    d.text((x + dx, y + dy), it["text"], font=font(F_HEAD, it.get("size", 32)), fill=col,
+                           anchor=it.get("anchor", "lm"), **kw)
+    items(False)
     pts = [P(q) for q in clip_path_x(g["path"], x_now)]
+    d = ImageDraw.Draw(im)
     if len(pts) > 1:
         d.line(pts, fill=INK, width=6, joint="curve")
+    items(True)
     # 段階の名前(図の上。切り替わるとき下から入る)
     p = ease((t - cur["t"]) / 0.25)
     layer = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
@@ -1026,7 +1035,7 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
         tt = s["tate"]
         n = int(t * sc.get("type_cps", TYPE_CPS)) + 1 if s.get("type", True) else len(tt)
         draw_tate(im, tt, font(F_HEAD, s.get("tate_size", 104)), INK if s.get("color", "blue") != "red" else COLORS["red"], n,
-                  s.get("tate_side", "left"), y_top=base_panel + 20)
+                  s.get("tate_side", "left"), y_top=sc.get("tate_top", base_panel + 20), right_edge=sc.get("tate_right"))
         d = ImageDraw.Draw(im)
     if cap:
         f = font(F_CAP, 60)
@@ -1181,8 +1190,9 @@ def main():
     ap.add_argument("--out")
     a = ap.parse_args()
     sc = json.load(open(a.script, encoding="utf-8"))
-    global FPS, F_HEAD, F_CAP, F_TAG, BG, PANEL_Y
+    global FPS, F_HEAD, F_CAP, F_TAG, BG, PANEL_Y, PANEL_H
     PANEL_Y = sc.get("panel_y", PANEL_Y)
+    PANEL_H = sc.get("panel_h", PANEL_H)          # 帯の高さ(セーフゾーンに合わせて変える時)
     BG = tuple(sc.get("bg", BG))
     FPS = sc.get("fps", FPS)
     F_HEAD = os.path.join(HERE, "fonts", sc["font_head"]) if "font_head" in sc else F_HEAD

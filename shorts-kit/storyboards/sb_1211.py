@@ -76,7 +76,7 @@ def summary(im, k=1.0):
     """まとめの模式図(1022 と同じ形): 9136 の値動き(高値と安値の真ん中)と短期・長期リボンをなぞり、抵抗帯・切り下げライン・引き直したチャネルを重ねる。"""
     import json, numpy as np
     t = json.load(open("/home/user/-/shorts-kit/storyboards/trace_1211_9136.json"))
-    S = 0.70
+    S = 0.68
     X = lambda x: SAFE[0] + 20 + (x - 1300) * S
     Y = lambda y: 600 + (y - 300) * S
     def clean(pts):
@@ -90,7 +90,8 @@ def summary(im, k=1.0):
     hm = np.where(hx >= 2482, hh, hm)                      # 最後は高値(ヒゲ)でチャネル上限まで届かせる
     g = np.arange(1306, 2490, 6)
     pm = np.convolve(np.pad(np.interp(g, hx, hm), 1, mode="edge"), np.ones(3) / 3, "valid")
-    up = lambda x: 687 + (x - 1427) * (404 - 687) / (2560 - 1427)
+    CH = lambda y0: (lambda x: y0 - 0.2476 * (x - 1440))      # 9136 で実測したチャネル(上・真ん中の点線・下)
+    up = CH(684)
     path = [(X(x), Y(y)) for x, y in zip(g, pm)] + [(X(2494), Y(up(2494)))]
     BUY = (2200, float(np.interp(2200, g, pm)))            # 切り下げラインを実体で上に抜けた足(録画 9136 で実測)
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); dl = ImageDraw.Draw(layer)
@@ -111,10 +112,14 @@ def summary(im, k=1.0):
         dl.line(B, fill=cd[:3] + (255,), width=4); dl.line(A, fill=cu[:3] + (255,), width=4)
     im.paste(layer, (0, 0), layer)
     d = ImageDraw.Draw(im)
-    d.rectangle((X(1780), Y(735), X(2500), Y(752)), fill=(198, 216, 236), outline=BLUE, width=3)      # 抵抗帯
+    d.rectangle((X(1480), Y(733), X(2500), Y(754)), fill=(198, 216, 236), outline=BLUE, width=3)      # 抵抗帯(9136 で実測: x 1480〜, y 733〜754)
     d.line((X(2045), Y(597), X(2273), Y(798)), fill=(90, 90, 96), width=5)                           # 切り下げライン
-    for (x0, y0, x1, y1) in [(1427, 687, 2560, 404), (1427, 987, 2560, 704)]:                       # 引き直したチャネル
-        d.line((X(x0), Y(y0), X(x1), Y(y1)), fill=(90, 90, 96), width=4)
+    for y0, dash in [(684, False), (835, True), (985, False)]:                                     # 引き直したチャネル
+        f_ = CH(y0); x = 1440
+        while x < 2500:
+            x2 = min(2500, x + (14 if dash else 1060))
+            d.line((X(x), Y(f_(x)), X(x2), Y(f_(x2))), fill=(90, 90, 96), width=4)
+            x += 26 if dash else 1060
     d.line(path, fill=INK, width=5, joint="curve")
     # 点と文字は一番手前に(読みやすいよう白いふち)
     bx, by = X(BUY[0]), Y(BUY[1])
@@ -124,7 +129,7 @@ def summary(im, k=1.0):
     kw = dict(stroke_width=6, stroke_fill=(255, 255, 255))
     d.text((bx, by - 22), "買い", font=F(34), anchor="mb", fill=BLUE, **kw)
     d.text((ex - 20, ey - 10), "決済", font=F(34), anchor="rb", fill=GREEN, **kw)
-    d.text((X(1790), Y(760)), "抵抗帯→支え", font=F(32), fill=BLUE, **kw)
+    d.text((X(1490), Y(760)), "抵抗帯→支え", font=F(32), fill=BLUE, **kw)
     d.multiline_text((SAFE[0] + 20, 300), "① 急落の底では買わない\n② 短期リボンが75EMAを上に抜ける\n③ 抵抗帯が支えに変わる\n④ 切り下げラインを抜けたら買い\n⑤ 下に抜けたらチャネルを引き直す\n⑥ 引き直した上限で決済",
                      font=F(34), fill=INK, spacing=12)
     d.text((SAFE[2], 1230), "模式図", font=F(28, FM), anchor="rm", fill=(90, 96, 104))

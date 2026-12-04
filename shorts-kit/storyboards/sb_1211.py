@@ -86,37 +86,45 @@ def summary(im, k=1.0):
         g = np.arange(1306, 2490, 6)
         return g, np.convolve(np.pad(np.interp(g, xs[ok], ys[ok]), 3, mode="edge"), np.ones(7) / 7, "valid")
     hx = np.array([h[0] for h in t["hl"]], float); hm = np.array([(h[1] + h[2]) / 2 for h in t["hl"]])
+    hh = np.array([h[1] for h in t["hl"]], float)
+    hm = np.where(hx >= 2482, hh, hm)                      # 最後は高値(ヒゲ)でチャネル上限まで届かせる
     g = np.arange(1306, 2490, 6)
     pm = np.convolve(np.pad(np.interp(g, hx, hm), 1, mode="edge"), np.ones(3) / 3, "valid")
-    d = ImageDraw.Draw(im)
-    # 抵抗帯
-    d.rectangle((X(1780), Y(735), X(2500), Y(752)), fill=(198, 216, 236), outline=BLUE, width=3)
-    d.text((X(1790), Y(760)), "抵抗帯→支え", font=F(30), fill=BLUE)
+    up = lambda x: 687 + (x - 1427) * (404 - 687) / (2560 - 1427)
+    path = [(X(x), Y(y)) for x, y in zip(g, pm)] + [(X(2494), Y(up(2494)))]
+    BUY = (2200, float(np.interp(2200, g, pm)))            # 切り下げラインを実体で上に抜けた足(録画 9136 で実測)
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); dl = ImageDraw.Draw(layer)
     for (fa, fb, cu, cd) in [("orange", "green", (245, 215, 90, 80), (110, 205, 130, 70)), ("red", "blue", (235, 110, 100, 80), (80, 130, 230, 70))]:
-        ms = t["ma_smooth"]          # 線を途切れずに追いかけて、なめらかにした MA(カクつき防止)
+        ms = t["ma_smooth"]
         ga = np.array([p[0] for p in ms[fa]], float); ya = np.array([p[1] for p in ms[fa]], float)
         gb = np.array([p[0] for p in ms[fb]], float); yb = np.array([p[1] for p in ms[fb]], float)
         A = [(X(x), Y(y)) for x, y in zip(ga, ya)]; B = [(X(x), Y(y)) for x, y in zip(gb, yb)]
-        up = ya < yb
+        upf = ya < yb
         i = 0
         while i < len(A) - 1:
             j = i
-            while j < len(A) - 1 and up[j + 1] == up[i]:
+            while j < len(A) - 1 and upf[j + 1] == upf[i]:
                 j += 1
             seg = slice(i, min(len(A), j + 2))
-            dl.polygon(A[seg] + B[seg][::-1], fill=cu if up[i] else cd)
+            dl.polygon(A[seg] + B[seg][::-1], fill=cu if upf[i] else cd)
             i = j + 1
         dl.line(B, fill=cd[:3] + (255,), width=4); dl.line(A, fill=cu[:3] + (255,), width=4)
     im.paste(layer, (0, 0), layer)
     d = ImageDraw.Draw(im)
-    d.line([(X(x), Y(y)) for x, y in zip(g, pm)], fill=INK, width=5, joint="curve")
-    d.line((X(2045), Y(597), X(2273), Y(798)), fill=(90, 90, 96), width=5)           # 切り下げライン
-    for (x0, y0, x1, y1) in [(1427, 687, 2560, 404), (1427, 987, 2560, 704)]:       # 引き直したチャネル
+    d.rectangle((X(1780), Y(735), X(2500), Y(752)), fill=(198, 216, 236), outline=BLUE, width=3)      # 抵抗帯
+    d.line((X(2045), Y(597), X(2273), Y(798)), fill=(90, 90, 96), width=5)                           # 切り下げライン
+    for (x0, y0, x1, y1) in [(1427, 687, 2560, 404), (1427, 987, 2560, 704)]:                       # 引き直したチャネル
         d.line((X(x0), Y(y0), X(x1), Y(y1)), fill=(90, 90, 96), width=4)
-    d.ellipse((X(2350) - 12, Y(745) - 12, X(2350) + 12, Y(745) + 12), fill=BLUE, outline=(255, 255, 255), width=3)
-    d.text((X(2350), Y(745) + 22), "買い", font=F(32), anchor="ma", fill=BLUE, stroke_width=5, stroke_fill=(255, 255, 255))
-    d.text((X(2490), Y(380)), "決済", font=F(32), anchor="mb", fill=GREEN, stroke_width=5, stroke_fill=(255, 255, 255))
+    d.line(path, fill=INK, width=5, joint="curve")
+    # 点と文字は一番手前に(読みやすいよう白いふち)
+    bx, by = X(BUY[0]), Y(BUY[1])
+    d.ellipse((bx - 13, by - 13, bx + 13, by + 13), fill=BLUE, outline=(255, 255, 255), width=3)
+    ex, ey = X(2494), Y(up(2494))
+    d.ellipse((ex - 13, ey - 13, ex + 13, ey + 13), fill=GREEN, outline=(255, 255, 255), width=3)
+    kw = dict(stroke_width=6, stroke_fill=(255, 255, 255))
+    d.text((bx, by - 22), "買い", font=F(34), anchor="mb", fill=BLUE, **kw)
+    d.text((ex - 20, ey - 10), "決済", font=F(34), anchor="rb", fill=GREEN, **kw)
+    d.text((X(1790), Y(760)), "抵抗帯→支え", font=F(32), fill=BLUE, **kw)
     d.multiline_text((SAFE[0] + 20, 300), "① 急落の底では買わない\n② 短期リボンが75EMAを上に抜ける\n③ 抵抗帯が支えに変わる\n④ 切り下げラインを抜けたら買い\n⑤ 下に抜けたらチャネルを引き直す\n⑥ 引き直した上限で決済",
                      font=F(34), fill=INK, spacing=12)
     d.text((SAFE[2], 1230), "模式図", font=F(28, FM), anchor="rm", fill=(90, 96, 104))

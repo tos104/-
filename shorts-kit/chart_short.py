@@ -386,7 +386,7 @@ TATE_ROT = set("ー－—―～〜…‥()（）「」『』[]［］-=＝")   # 
 TATE_SMALL = set("、。，．")                              # 縦書きで右上に寄せる文字
 
 
-def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None):
+def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, center_x=None, bottom=None):
     """縦書き(右の列から左へ)。n 文字目まで出す。読みやすいよう背景色のふちを付ける。
     字形は OpenType の縦書き字形(vert)を使う: 小さい「っゃゅょ」は右上へ、「ー」は縦、句読点は右上(2026-12-04 ユーザー指摘で修正)。
     全角の箱(em)の中心をマスの中心に合わせて置く(文字ごとの外接矩形で中央に寄せると、小書き文字の位置がずれるため)。"""
@@ -395,6 +395,11 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None):
     cols = text.split("\n")
     pitch_x, pitch_y = size * 1.18, size * 1.04
     x_left = 96 if side == "left" else (right_edge or W - 96) - len(cols) * pitch_x
+    if center_x is not None:              # 文字のかたまりを center_x を中心に置く(右端はショートのボタン列なので避ける)
+        x_left = center_x - len(cols) * pitch_x / 2
+    if bottom is not None:                # 一番長い列の下端を bottom に合わせる(チャートのすぐ上に置き、目線を近づける)
+        longest = max(len(c) - sum(1 for k in range(len(c) - 1) if c[k:k + 2].isascii() and c[k:k + 2].isdigit()) for c in cols)
+        y_top = bottom - longest * pitch_y
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
     for c, col in enumerate(cols):
         x = x_left + (len(cols) - 1 - c) * pitch_x + size / 2
@@ -1106,7 +1111,8 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
         tt = s["tate"]
         n = int(t * sc.get("type_cps", TYPE_CPS)) + 1 if s.get("type", True) else len(tt)
         draw_tate(im, tt, font(F_HEAD, s.get("tate_size", 104)), INK if s.get("color", "blue") != "red" else COLORS["red"], n,
-                  s.get("tate_side", "left"), y_top=sc.get("tate_top", base_panel + 20), right_edge=sc.get("tate_right"))
+                  s.get("tate_side", "left"), y_top=sc.get("tate_top", base_panel + 20), right_edge=sc.get("tate_right"),
+                  center_x=sc.get("tate_center_x"), bottom=sc.get("tate_bottom"))
         d = ImageDraw.Draw(im)
     if cap:
         f = font(F_CAP, 60)

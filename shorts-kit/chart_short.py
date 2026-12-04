@@ -383,13 +383,15 @@ TATE_ROT = set("ー－—―～〜…‥()（）「」『』[]［］-=＝")   # 
 TATE_SMALL = set("、。，．")                              # 縦書きで右上に寄せる文字
 
 
-def draw_tate(im, text, f, fill, n, side="left", y_top=None):
-    """縦書き(右の列から左へ)。n 文字目まで出す。読みやすいよう背景色のふちを付ける。"""
+def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None):
+    """縦書き(右の列から左へ)。n 文字目まで出す。読みやすいよう背景色のふちを付ける。
+    字形は OpenType の縦書き字形(vert)を使う: 小さい「っゃゅょ」は右上へ、「ー」は縦、句読点は右上(2026-12-04 ユーザー指摘で修正)。
+    全角の箱(em)の中心をマスの中心に合わせて置く(文字ごとの外接矩形で中央に寄せると、小書き文字の位置がずれるため)。"""
     size = f.size
     y_top = PANEL_Y + 20 if y_top is None else y_top
     cols = text.split("\n")
     pitch_x, pitch_y = size * 1.18, size * 1.04
-    x_left = 96 if side == "left" else W - 96 - len(cols) * pitch_x
+    x_left = 96 if side == "left" else (right_edge or W - 96) - len(cols) * pitch_x
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
     for c, col in enumerate(cols):
         x = x_left + (len(cols) - 1 - c) * pitch_x + size / 2
@@ -399,12 +401,17 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None):
             n -= 1
             y = y_top + r * pitch_y + size / 2
             tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
-            ImageDraw.Draw(tile).text((size, size), ch, font=f, anchor="mm", fill=fill + (255,),
-                                      stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
-            if ch in TATE_ROT:
+            td = ImageDraw.Draw(tile)
+            kw = dict(font=f, fill=fill + (255,), stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
+            if ch in TATE_ROT and ord(ch) < 0x3000:      # 半角の記号は vert で縦にならないので回す
+                td.text((size, size), ch, anchor="mm", **kw)
                 tile = tile.rotate(-90)
-            dx, dy = (size * 0.32, -size * 0.32) if ch in TATE_SMALL else (0, 0)
-            layer.alpha_composite(tile, (int(x - size + dx), int(y - size + dy)))
+            else:
+                try:
+                    td.text((size / 2, size + size * 0.38), ch, anchor="ls", features=["vert"], **kw)
+                except Exception:                         # raqm が無い環境
+                    td.text((size, size), ch, anchor="mm", **kw)
+            layer.alpha_composite(tile, (int(x - size), int(y - size)))
     im.paste(layer, (0, 0), layer)
 
 

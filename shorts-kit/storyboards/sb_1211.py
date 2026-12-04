@@ -75,7 +75,7 @@ def end_card(im):
 def summary(im, k=1.0):
     """まとめの模式図(1022 と同じ形): 9136 の値動き(高値と安値の真ん中)と短期・長期リボンをなぞり、抵抗帯・切り下げライン・引き直したチャネルを重ねる。"""
     import json, numpy as np
-    t = json.load(open("/home/user/-/output/src_1211/trace_9136.json"))
+    t = json.load(open("/home/user/-/shorts-kit/storyboards/trace_1211_9136.json"))
     S = 0.70
     X = lambda x: SAFE[0] + 20 + (x - 1300) * S
     Y = lambda y: 600 + (y - 300) * S
@@ -94,7 +94,9 @@ def summary(im, k=1.0):
     d.text((X(1790), Y(760)), "抵抗帯→支え", font=F(30), fill=BLUE)
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); dl = ImageDraw.Draw(layer)
     for (fa, fb, cu, cd) in [("orange", "green", (245, 215, 90, 80), (110, 205, 130, 70)), ("red", "blue", (235, 110, 100, 80), (80, 130, 230, 70))]:
-        ga, ya = clean(t["ma"][fa]); gb, yb = clean(t["ma"][fb])
+        ms = t["ma_smooth"]          # 線を途切れずに追いかけて、なめらかにした MA(カクつき防止)
+        ga = np.array([p[0] for p in ms[fa]], float); ya = np.array([p[1] for p in ms[fa]], float)
+        gb = np.array([p[0] for p in ms[fb]], float); yb = np.array([p[1] for p in ms[fb]], float)
         A = [(X(x), Y(y)) for x, y in zip(ga, ya)]; B = [(X(x), Y(y)) for x, y in zip(gb, yb)]
         up = ya < yb
         i = 0

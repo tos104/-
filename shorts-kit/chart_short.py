@@ -951,10 +951,13 @@ _EXT = {}
 
 
 def candle_extent(sc, charts, name):
-    """スクショのローソク足の上端・下端を、基準座標で列ごとに返す(x, top, bottom)。"""
+    """スクショのローソク足・移動平均線・抵抗帯の上端・下端を、基準座標で列ごとに返す(x, top, bottom)。
+    チャート素材は、表示している範囲の中で上下どこも見切れてはいけない(2026-12-04 ユーザー指摘)。"""
     if name not in _EXT:
         a = pic_image(sc, charts, name)
-        dark = a.max(axis=2) < 70
+        ai = a.astype(int)
+        # ローソク足(黒)と、移動平均線・抵抗帯などの色の線(彩度が高い)。薄い塗りは線の間にあるので含めなくてよい
+        dark = (ai.max(axis=2) < 70) | ((ai.max(axis=2) - ai.min(axis=2)) > 90)
         fx, fy, k = pic_map(sc, {"pic": name})
         L = sc["pics"][name]["L"] - sc["ref"]["L"]
         xs, tops, bots = [], [], []
@@ -977,7 +980,7 @@ def fit_view(sc, charts, s, t, cur):
     if s.get("reveal"):
         x0, x1 = s["reveal"]["x"]
         edge = x0 + (x1 - x0) * min(1.0, t / s["reveal"].get("until", s["dur"]))
-    for _ in range(3):
+    for _ in range(12):                 # 引くと範囲に入るものが増えるので、収まるまで繰り返す
         sel = (xs >= cx - w / 2) & (xs <= cx + w / 2)
         if edge is not None:
             sel &= xs <= edge

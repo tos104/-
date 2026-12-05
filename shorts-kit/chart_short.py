@@ -206,6 +206,7 @@ def rec_frames(sc, charts, s):
 
 
 _PIC_CACHE = {}
+_LINES = {}
 
 
 def pic_image(sc, charts, name):
@@ -249,6 +250,22 @@ def source(sc, charts, s, t, view):
                 if c1 > edge and (c0 + c1) / 2 <= edge + 8:     # 中心が最後の足の幅(約 8px)以内
                     keep = arrow[:, run[0]:run[-1] + 1]
                     a[:, c0:c1 + 1][keep] = src[:, c0:c1 + 1][keep]
+        if s.get("lines_from"):
+            # 別の画像にだけ描いてある線(例: 9133 のチャネル)を、足を出す範囲に関係なく重ねる。左から wipe 秒で引く。
+            # 線 = その画像と、このカットの画像(線を消したもの)とで色が違う画素(2026-12-05 ユーザー指摘:
+            # エントリーしてからチャネルを引き、そのあとチャートが進む)
+            o = s["lines_from"]
+            key = (o["pic"], s["pic"])
+            if key not in _LINES:
+                b = pic_image(sc, charts, o["pic"])
+                _LINES[key] = (b, np.abs(b.astype(int) - pic_image(sc, charts, s["pic"]).astype(int)).max(axis=2) > 40)
+            b, mask = _LINES[key]
+            p = min(1.0, max(0.0, (t - o.get("t", 0.0)) / o.get("wipe", 0.8)))
+            if p > 0:
+                a = a.copy() if not s.get("reveal") else a
+                m = mask.copy()
+                m[:, int(ease_io(p) * m.shape[1]):] = False
+                a[m] = b[m]
         img = Image.fromarray((a.astype(np.float32) * np.array(BG, np.float32) / 255).astype(np.uint8)
                               if BG != (255, 255, 255) else a)
         cx, cy, pw = view

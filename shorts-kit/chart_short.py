@@ -264,7 +264,8 @@ def source(sc, charts, s, t, view):
             if p > 0:
                 a = a.copy() if not s.get("reveal") else a
                 m = mask.copy()
-                m[:, int(ease_io(p) * m.shape[1]):] = False
+                cols = np.flatnonzero(m.any(axis=0))          # 線のある範囲の左端から右端へ引く
+                m[:, int(cols[0] + ease_io(p) * (cols[-1] + 1 - cols[0])):] = False
                 a[m] = b[m]
         img = Image.fromarray((a.astype(np.float32) * np.array(BG, np.float32) / 255).astype(np.uint8)
                               if BG != (255, 255, 255) else a)

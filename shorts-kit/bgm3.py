@@ -81,12 +81,12 @@ def env_adsr(n_sec, a, d, s, r, hold):
 
 
 # ---- 楽器 ----
-def keys(m, dur, bright=1.0, seed=0):
-    """エレピ風(FM の軽いベル + 減衰)。"""
+def keys(m, dur, bright=1.0, seed=0, decay=1.4):
+    """エレピ風(FM の軽いベル + 減衰)。decay を小さくすると長く伸びる。"""
     t = tt(dur + 0.6)
     f = hz(m)
     mod = np.sin(2 * np.pi * f * 2 * t) * 1.2 * bright * np.exp(-t * 3)
-    x = np.sin(2 * np.pi * f * t + mod) * np.exp(-t * 1.4)
+    x = np.sin(2 * np.pi * f * t + mod) * np.exp(-t * decay)
     x *= np.minimum(1, t / 0.005) * np.where(t > dur, np.exp(-(t - dur) * 10), 1)
     return x
 
@@ -178,7 +178,8 @@ def song_A(dur, M):
         full = t0 >= M["S"] - 0.01
         diag = M["D"] <= t0 < M["END"]
         for j, m in enumerate(ch):                               # 少しずらして弾く(手弾き感)
-            tr.add(t0 + j * 0.018, keys(m, bar * 0.9, 0.6), pan=(j - 2) * 0.2, vol=0.16)
+            # 和音は小節の終わりまで伸ばす(1.4 だと小節の後半がほぼ無音になった。2026-12-05 v16 の critic「無音の間」)
+            tr.add(t0 + j * 0.018, keys(m, bar * 0.97, 0.6, decay=0.6), pan=(j - 2) * 0.2, vol=0.16)
         if full:
             tr.add(t0, keys(b, bar * 0.8, 0.3), vol=0.45)
             for q in range(4):

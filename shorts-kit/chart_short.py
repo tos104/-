@@ -894,7 +894,8 @@ def draw_steps(im, t, dur, s):
     st = max([j for j, st_ in enumerate(steps) if t >= st_["t"]] or [0])
     prev_x = steps[st - 1]["x"] if st else g["path"][0][0]
     cur = steps[st]
-    x_now = prev_x + (cur["x"] - prev_x) * ease_io((t - cur["t"]) / cur.get("draw", 1.0))
+    # "hold": 段階が始まってから線を進めるまで待つ秒(先に線や説明を出し、そのあと値動きを進める。2026-12-05 ユーザー指摘)
+    x_now = prev_x + (cur["x"] - prev_x) * ease_io((t - cur["t"] - cur.get("hold", 0.0)) / cur.get("draw", 1.0))
     for rb in g.get("ribbons", []):    # MAribbon(2 本の移動平均線と間の塗り)。値動きと一緒に右へ伸ばす
         xs = np.array([q[0] for q in rb["a"]], float)
         n = int(np.searchsorted(xs, x_now, side="right"))

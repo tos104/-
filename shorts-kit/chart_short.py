@@ -958,6 +958,10 @@ def draw_steps(im, t, dur, s):
                 elif p >= 1:
                     for lx, ly, txt in it.get("labels", []):
                         d.text(P((lx, ly)), txt, font=font(F_HEAD, 32), fill=col, anchor="md", **kw)
+            elif it["type"] == "ring" and front:  # 注目の所を赤丸で囲む(チャートの赤丸と同じ。2026-12-05 ユーザー指定)
+                x, y = P((it["x"], it["y"]))
+                r = it.get("r", 30) * (0.85 + 0.15 * p)
+                d.ellipse((x - r, y - r, x + r, y + r), outline=col, width=6)
             elif it["type"] == "dot" and front:   # エントリー・決済の点
                 x, y = P((it["x"], it["y"]))
                 r = 14 * p

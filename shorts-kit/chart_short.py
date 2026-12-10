@@ -53,7 +53,7 @@ F_CAP = os.path.join(HERE, "fonts", "MPLUSRounded1c-Black.ttf")
 F_TAG = os.path.join(HERE, "fonts", "MPLUSRounded1c-Bold.ttf")
 BG = (212, 221, 229)          # 見本の背景 #D4DDE5(実測)
 INK = (16, 18, 20)
-COLORS = {"blue": (31, 104, 176), "red": (150, 34, 32), "ink": INK, "green": (24, 140, 84)}
+COLORS = {"blue": (31, 104, 176), "red": (150, 34, 32), "ink": INK, "green": (24, 140, 84), "amber": (168, 112, 0)}
 PANEL_Y, PANEL_H = 420, 780   # チャートを置く帯(横長のチャートで余白が出すぎないよう低めにする)
 CAP_Y, CAP_W = 1270, 860      # 説明文(YouTube ショートの下部 UI より上に収める)
 REC_WHITE = [(0, 0, 1280, 40), (0, 500, 1280, 588), (1215, 0, 1280, 588),   # 録画の画面上部・操作ボタン・価格目盛り
@@ -1091,7 +1091,7 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
                     continue
                 mx, my = (x - cx + pw / 2) / pw * W, (y - cy + ph / 2) / ph * PANEL_H + PANEL_Y + 18 * (1 - p)
                 rgb = COLORS[color]
-                dl.text((mx, my), text, font=font(F_HEAD, 44), anchor="mm", fill=rgb + (int(255 * p),),
+                dl.text((mx, my), text, font=font(F_HEAD, sc.get("callout_size", 44)), anchor="mm", fill=rgb + (int(255 * p),),
                         stroke_width=7, stroke_fill=BG + (int(255 * p),))
             im.paste(layer, (0, 0), layer)
         draw_markers(im, s, t, cur)

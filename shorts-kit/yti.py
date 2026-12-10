@@ -31,7 +31,12 @@ def shorts(bid, pages=6):
         for s in walk(d,"shortsLockupViewModel"):
             om=s.get("overlayMetadata",{})
             vid=s.get("onTap",{}).get("innertubeCommand",{}).get("reelWatchEndpoint",{}).get("videoId")
-            out.append((vid, om.get("primaryText",{}).get("content"), om.get("secondaryText",{}).get("content")))
+            # 2026-12-10: 再生数が secondaryText から secondRow.metadataParts へ移った（旧形式も併記対応）
+            vc = om.get("secondaryText",{}).get("content")
+            if not vc:
+                parts = om.get("secondRow",{}).get("metadataParts",[])
+                vc = parts[0].get("text",{}).get("content") if parts else None
+            out.append((vid, om.get("primaryText",{}).get("content"), vc))
         # 続きのページの鍵は一覧の末尾(continuationItemRenderer)にある。ほかの continuationEndpoint は並べ替えなど
         tok=[c["continuationEndpoint"]["continuationCommand"]["token"] for c in walk(d,"continuationItemRenderer")
              if "continuationCommand" in c.get("continuationEndpoint",{})]

@@ -422,11 +422,13 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, ce
     for c, col in enumerate(cols):
         x = x_left + (len(cols) - 1 - c) * pitch_x + size / 2
         col = col.replace("→", "↓")
-        cells, j = [], 0                  # 2 桁の数字は 1 マスに横に並べる(縦中横)
+        cells, j = [], 0                  # 2〜3 桁の数字は 1 マスに横に並べる(縦中横。3 桁は「200」が 2/00 に割れたため 2026-12-14)
         while j < len(col):
-            if col[j:j + 2].isascii() and col[j:j + 2].isdigit() and len(col[j:j + 2]) == 2 and \
-                    not (j + 2 < len(col) and col[j + 2].isdigit()):
-                cells.append(col[j:j + 2]); j += 2
+            k = j
+            while k < len(col) and col[k].isascii() and col[k].isdigit():
+                k += 1
+            if 2 <= k - j <= 3:
+                cells.append(col[j:k]); j = k
             else:
                 cells.append(col[j]); j += 1
         for r, ch in enumerate(cells):
@@ -437,8 +439,8 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, ce
             tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
             td = ImageDraw.Draw(tile)
             kw = dict(font=f, fill=fill + (255,), stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
-            if len(ch) == 2:                             # 縦中横: 2 桁をマスの幅に収めて中央に
-                fs = font(f.path, int(size * 0.72))
+            if len(ch) in (2, 3):                        # 縦中横: 2〜3 桁をマスの幅に収めて中央に
+                fs = font(f.path, int(size * (0.72 if len(ch) == 2 else 0.52)))
                 td.text((size, size), ch, font=fs, anchor="mm", fill=fill + (255,), stroke_width=max(4, size // 10),
                         stroke_fill=BG + (255,))
             elif ch in TATE_ROT and ord(ch) < 0x3000:      # 半角の記号は vert で縦にならないので回す

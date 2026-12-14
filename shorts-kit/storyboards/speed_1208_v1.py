@@ -15,7 +15,7 @@ import bgm3, se
 SPEED, KEEP = 1.5, {9}                     # 模式図は等速
 SRC = ROOT + '/shorts-kit/scripts/fx_usdjpy_1208_v1.json'
 V15 = ROOT + '/output/fx_1208/base_60fps.mp4'           # 等速の 60fps(模式図に使う)
-OUT = ROOT + '/output/fx_usdjpy_1208_v5.mp4'
+OUT = ROOT + '/output/fx_usdjpy_1208_v6.mp4'
 WORK = ROOT + '/output/fx_1208/work'
 SR = 48000
 VV, SPK = 'http://127.0.0.1:50021', 13
@@ -130,6 +130,7 @@ for r in log:
 M = {'Q': ns[2], 'S': ns[3], 'D': ns[9], 'END': ns[10]}
 L, R = bgm3.song_A(dur, M)
 L, R = L[:n], R[:n]
+L, R = L * 0, R * 0                  # 2026-12-14 ユーザー指示「1208はbgmなしで」(声と効果音だけ)
 fade = np.minimum(1, np.minimum(np.arange(n) / SR / 0.05, (dur - np.arange(n) / SR) / 1.2))
 
 

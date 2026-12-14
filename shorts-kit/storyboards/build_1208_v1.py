@@ -15,7 +15,7 @@ pics = {n: {"file": f"IMG_{n}.png", "L": v["L"], "y158": v["y158"], "ppu": v["pp
 T = lambda s: {"tate_side": "right", "tate_size": 80, **s}
 
 shots = [
-    T({"pic": "9784", "dur": 3.4, "tate": "トライアングルを\n下に抜けた…", "color": "red", "type": False, "tate_size": 92,
+    T({"pic": "9784", "dur": 3.4, "tate": "トライアングルを\n下に抜けた瞬間に\n売ると…", "color": "red", "type": False, "tate_size": 92,
        "reveal": {"x": [560, 606], "until": 2.4},
        "markers": [{"type": "dot", "x": 603, "y": 1640, "t": 2.5, "color": "red", "text": "もし売ったら"}],
        "sfx": [["dive", 0.0, 0.45], ["whoosh", 1.6, 0.4], ["boom", 2.5, 0.5]],

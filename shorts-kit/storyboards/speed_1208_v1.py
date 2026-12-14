@@ -1,5 +1,5 @@
 """fx_usdjpy_1208 v1 の仕上げ(2026-12-14 ユーザー指示「作成動画見本(=1121 v16)のように」。speed_1121_v16.py と同じ作り)。
-- 映像: 模式図(カット 8)以外を 1.5 倍速。40fps で描いて 60fps で並べる。模式図は 60fps の等速。
+- 映像: 模式図(カット 9)以外を 1.5 倍速。40fps で描いて 60fps で並べる。模式図は 60fps の等速。
 - 声: VOICEVOX 青山龍星(speaker 13)。読むのは縦書きテロップの文言と CTA だけ(番号の①〜④は読まない)。模式図の間は読まない。
 - 効果音・BGM(A lofi)・ラウドネスは v16 と同じ。
 
@@ -12,18 +12,18 @@ ROOT = '/home/user/-'
 sys.path.insert(0, ROOT + '/shorts-kit')
 import bgm3, se
 
-SPEED, KEEP = 1.5, {8}                     # 模式図は等速
+SPEED, KEEP = 1.5, {9}                     # 模式図は等速
 SRC = ROOT + '/shorts-kit/scripts/fx_usdjpy_1208_v1.json'
 V15 = ROOT + '/output/fx_1208/base_60fps.mp4'           # 等速の 60fps(模式図に使う)
-OUT = ROOT + '/output/fx_usdjpy_1208_v1.mp4'
+OUT = ROOT + '/output/fx_usdjpy_1208_v3.mp4'
 WORK = ROOT + '/output/fx_1208/work'
 SR = 48000
 VV, SPK = 'http://127.0.0.1:50021', 13
 # カット番号 → 読む文(テロップの文言どおり。読み違えやすい所だけかなで指定)と最低の速さ
-SAY = {0: "トライアングルを、下に抜けた…", 1: "下への抜けは、ダマシもある", 2: "高値を、更新",
-       3: "短期リボンが、ななじゅうごイーエムエーを、うわぬけ", 4: "ていこうたいに、リテスト",
-       5: "にひゃくエスエムエーに、切り下げライン", 6: "抜けたら、買い", 7: "こんきょが、よっつ、そろった所",
-       9: "保存して、次のトレードで試す"}
+SAY = {0: "トライアングルを、下に抜けた…", 1: "下への抜けは、ダマシもある", 2: "待てる人は、ここが違う", 3: "高値を、更新",
+       4: "短期リボンが、ななじゅうごイーエムエーを、うわぬけ", 5: "ていこうたいに、リテスト",
+       6: "にひゃくエスエムエーに、切り下げライン", 7: "抜けたら、買い", 8: "こんきょが、よっつ、そろった所",
+       10: "保存して、次のトレードで試す"}
 BASE_SPEED, MAX_SPEED = 1.4, 1.6
 
 os.makedirs(WORK, exist_ok=True)
@@ -52,7 +52,7 @@ if not os.path.exists(V15):
 t, starts = 0.0, []
 for s in S:
     starts.append(t); t += s['dur']
-d12, e12 = starts[8], starts[9]
+d12, e12 = starts[9], starts[10]
 parts = [  # (入力, 開始, 終わり, 速さ)
     (v40, 0.0, d12, SPEED), (V15, d12, e12, 1.0), (v40, e12, t, SPEED)]
 fc, ins = [], []
@@ -127,7 +127,7 @@ for r in log:
     print(' ', r, 'はみ出し %.2f 秒' % max(0, r[2] - r[4]) if r[2] > r[4] else '')
 
 # ---- 4. BGM(A lofi)----
-M = {'Q': ns[1], 'S': ns[2], 'D': ns[8], 'END': ns[9]}
+M = {'Q': ns[2], 'S': ns[3], 'D': ns[9], 'END': ns[10]}
 L, R = bgm3.song_A(dur, M)
 L, R = L[:n], R[:n]
 fade = np.minimum(1, np.minimum(np.arange(n) / SR / 0.05, (dur - np.arange(n) / SR) / 1.2))

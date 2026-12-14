@@ -42,7 +42,7 @@
   python3 chart_short.py script.json --board sb.png   # 絵コンテ(各カットの最後のコマ。実際の画面と同じ合成)
   python3 chart_short.py script.json --out out.mp4
 """
-import argparse, json, os, subprocess
+import argparse, json, os, re, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
@@ -54,7 +54,10 @@ F_TAG = os.path.join(HERE, "fonts", "MPLUSRounded1c-Bold.ttf")
 BG = (212, 221, 229)          # 見本の背景 #D4DDE5(実測)
 INK = (16, 18, 20)
 COLORS = {"blue": (31, 104, 176), "red": (150, 34, 32), "ink": INK, "green": (24, 140, 84), "amber": (168, 112, 0),
-          "orange": (245, 160, 60)}   # ユーザーの手描きの印の色(2026-12-14)
+          "orange": (245, 160, 60),   # ユーザーの手描きの印の色(2026-12-14)
+          "mark": (255, 59, 48),      # 素材の赤丸・赤矢印と同じ赤(IMG_9787 で実測)。自分で足す矢印と丸もこの色にそろえる(2026-12-14 ユーザー指示)
+          # 文字の色分け(2026-12-14 ユーザー指示: 20SMA 赤・40SMA 青・75EMA 黄・200SMA 緑。リボンはその時の向きの色)
+          "ma_red": (225, 45, 35), "ma_blue": (35, 85, 215), "ma_yellow": (220, 165, 0), "ma_green": (25, 145, 60)}
 PANEL_Y, PANEL_H = 420, 780   # チャートを置く帯(横長のチャートで余白が出すぎないよう低めにする)
 CAP_Y, CAP_W = 1270, 860      # 説明文(YouTube ショートの下部 UI より上に収める)
 REC_WHITE = [(0, 0, 1280, 40), (0, 500, 1280, 588), (1215, 0, 1280, 588),   # 録画の画面上部・操作ボタン・価格目盛り
@@ -379,7 +382,8 @@ def draw_markers(im, s, t, cur):
                            stroke_width=6, stroke_fill=BG + (255,))
         elif m["type"] == "ring":
             r = m.get("r", 30) * W / cur[2] * (0.85 + 0.15 * ease(p))
-            d.ellipse((x - r, y - r, x + r, y + r), outline=rgb + (int(255 * min(1, p)),), width=8)
+            wd = max(3, round(m.get("width", 5) * W / cur[2]))   # 素材の赤丸の線の太さ(基準座標 5px)にそろえる(2026-12-14 ユーザー指示)
+            d.ellipse((x - r, y - r, x + r, y + r), outline=rgb + (int(255 * min(1, p)),), width=wd)
         elif m["type"] == "hline":    # 破線(損切りなど)を左から引き、右端に文字
             x2, _ = to_panel(m["x2"], m["y"], cur)
             ex = x + (x2 - x) * ease(p)
@@ -405,7 +409,7 @@ TATE_ROT = set("ー－—―～〜…‥()（）「」『』[]［］-=＝")   # 
 TATE_SMALL = set("、。，．")                              # 縦書きで右上に寄せる文字
 
 
-def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, center_x=None, bottom=None):
+def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, center_x=None, bottom=None, colors=()):
     """縦書き(右の列から左へ)。n 文字目まで出す。読みやすいよう背景色のふちを付ける。
     字形は OpenType の縦書き字形(vert)を使う: 小さい「っゃゅょ」は右上へ、「ー」は縦、句読点は右上(2026-12-04 ユーザー指摘で修正)。
     全角の箱(em)の中心をマスの中心に合わせて置く(文字ごとの外接矩形で中央に寄せると、小書き文字の位置がずれるため)。"""
@@ -423,11 +427,16 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, ce
     for c, col in enumerate(cols):
         x = x_left + (len(cols) - 1 - c) * pitch_x + size / 2
         col = col.replace("→", "↓")
-        cells, j = [], 0                  # 2〜3 桁の数字は 1 マスに横に並べる(縦中横。3 桁は「200」が 2/00 に割れたため 2026-12-14)
+        cc = [fill] * len(col)            # 文字ごとの色(colors: [[語, 色名], ...])
+        for w_, cn in colors:
+            for m_ in re.finditer(re.escape(w_), col):
+                cc[m_.start():m_.end()] = [COLORS[cn]] * len(w_)
+        cells, starts, j = [], [], 0      # 2〜3 桁の数字は 1 マスに横に並べる(縦中横。3 桁は「200」が 2/00 に割れたため 2026-12-14)
         while j < len(col):
             k = j
             while k < len(col) and col[k].isascii() and col[k].isdigit():
                 k += 1
+            starts.append(j)
             if 2 <= k - j <= 3:
                 cells.append(col[j:k]); j = k
             else:
@@ -437,12 +446,13 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, ce
                 break
             n -= 1
             y = y_top + r * pitch_y + size / 2
+            fill_ = cc[starts[r]]
             tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
             td = ImageDraw.Draw(tile)
-            kw = dict(font=f, fill=fill + (255,), stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
+            kw = dict(font=f, fill=fill_ + (255,), stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
             if len(ch) in (2, 3):                        # 縦中横: 2〜3 桁をマスの幅に収めて中央に
                 fs = font(f.path, int(size * 0.72))      # 3 桁も同じ大きさで描き、横だけ詰める(0.52 では小さいと指摘 2026-12-14)
-                td.text((size, size), ch, font=fs, anchor="mm", fill=fill + (255,), stroke_width=max(4, size // 10),
+                td.text((size, size), ch, font=fs, anchor="mm", fill=fill_ + (255,), stroke_width=max(4, size // 10),
                         stroke_fill=BG + (255,))
                 bb = tile.getbbox()
                 if bb and bb[2] - bb[0] > size * 1.1:
@@ -971,7 +981,7 @@ def draw_steps(im, t, dur, s):
             elif it["type"] == "ring" and front:  # 注目の所を赤丸で囲む(チャートの赤丸と同じ。2026-12-05 ユーザー指定)
                 x, y = P((it["x"], it["y"]))
                 r = it.get("r", 30) * (0.85 + 0.15 * p)
-                d.ellipse((x - r, y - r, x + r, y + r), outline=col, width=6)
+                d.ellipse((x - r, y - r, x + r, y + r), outline=col, width=it.get("width", 6))
             elif it["type"] == "dot" and front:   # エントリー・決済の点
                 x, y = P((it["x"], it["y"]))
                 r = 14 * p
@@ -989,8 +999,14 @@ def draw_steps(im, t, dur, s):
     # 段階の名前(図の上。切り替わるとき下から入る)
     p = ease((t - cur["t"]) / 0.25)
     layer = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
-    ImageDraw.Draw(layer).multiline_text((50, 200 + 20 * (1 - p)), cur["name"], font=font(F_HEAD, 46), anchor="ld",
-                                         spacing=14, fill=INK + (int(255 * p),))
+    fn, x_ = font(F_HEAD, 46), 50
+    # 語ごとに色を変えて左から並べる(縦書きと同じ色分け。2026-12-14 ユーザー指示)。色の無い所は黒
+    pat = "|".join(re.escape(w) for w, _ in cur.get("colors", [])) or "$^"
+    for piece in [q for q in re.split(f"({pat})", cur["name"]) if q]:
+        cn = dict(cur.get("colors", [])).get(piece)
+        ImageDraw.Draw(layer).text((x_, 200 + 20 * (1 - p)), piece, font=fn, anchor="ld",
+                                   fill=(COLORS[cn] if cn else INK) + (int(255 * p),))
+        x_ += fn.getlength(piece)
     im.paste(layer, (0, g.get("title_y", 300)), layer)
     d = ImageDraw.Draw(im)
     d.text((g["xmap"][-1][1], g.get("tag_y", 1500)), "模式図", font=font(F_TAG, 30), fill=(90, 96, 104), anchor="rm")
@@ -1143,7 +1159,7 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
         n = int(t * sc.get("type_cps", TYPE_CPS)) + 1 if s.get("type", True) else len(tt)
         draw_tate(im, tt, font(F_HEAD, s.get("tate_size", 104)), INK if s.get("color", "blue") != "red" else COLORS["red"], n,
                   s.get("tate_side", "left"), y_top=sc.get("tate_top", base_panel + 20), right_edge=sc.get("tate_right"),
-                  center_x=sc.get("tate_center_x"), bottom=sc.get("tate_bottom"))
+                  center_x=sc.get("tate_center_x"), bottom=sc.get("tate_bottom"), colors=s.get("tate_colors", ()))
         d = ImageDraw.Draw(im)
     if cap:
         f = font(F_CAP, 60)

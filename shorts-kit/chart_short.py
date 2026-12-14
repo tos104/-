@@ -997,6 +997,13 @@ def draw_steps(im, t, dur, s):
         d.line(pts, fill=INK, width=6, joint="curve")
     items(True)
     # 段階の名前(図の上。切り替わるとき下から入る)
+    if g.get("tate"):   # 説明はチャートのカットと同じ右の縦書き(上に置くと目線が散る。2026-12-14 ユーザー指摘)
+        n = int((t - cur["t"]) * g.get("type_cps", 24)) + 1
+        draw_tate(im, cur["name"], font(F_HEAD, g.get("tate_size", 80)), INK, n, "right",
+                  y_top=g.get("tate_top", 540), colors=cur.get("colors", ()))
+        d = ImageDraw.Draw(im)
+        d.text((g["xmap"][-1][1], g.get("tag_y", 1500)), "模式図", font=font(F_TAG, 30), fill=(90, 96, 104), anchor="rm")
+        return
     p = ease((t - cur["t"]) / 0.25)
     layer = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
     fn, x_ = font(F_HEAD, 46), 50
@@ -1101,7 +1108,7 @@ def _frame(sc, charts, i, t, s, dur, vivid, k, im, head, base_panel):
             r = 46 * (0.8 + 0.2 * ease((t - s.get("mark_t", 0.4)) / 0.15))
             dm = ImageDraw.Draw(im)
             for a, b in (((mx - r, my - r), (mx + r, my + r)), ((mx - r, my + r), (mx + r, my - r))):
-                dm.line((a, b), fill=COLORS["red"], width=14)
+                dm.line((a, b), fill=COLORS[s.get("mark_color", "red")], width=14)
         if s.get("callouts"):
             layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             dl = ImageDraw.Draw(layer)

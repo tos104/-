@@ -15,7 +15,7 @@ import bgm3, se
 SPEED, KEEP = 1.5, {9}                     # 模式図は等速
 SRC = ROOT + '/shorts-kit/scripts/fx_usdjpy_1208_v1.json'
 V15 = ROOT + '/output/fx_1208/base_60fps.mp4'           # 等速の 60fps(模式図に使う)
-OUT = ROOT + '/output/fx_usdjpy_1208_v3.mp4'
+OUT = ROOT + '/output/fx_usdjpy_1208_v4.mp4'
 WORK = ROOT + '/output/fx_1208/work'
 SR = 48000
 VV, SPK = 'http://127.0.0.1:50021', 13

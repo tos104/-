@@ -1,9 +1,14 @@
-import json, sys, urllib.request, base64
+import json, sys, urllib.request, base64, subprocess
 API="https://youtubei.googleapis.com/youtubei/v1/"
 CTX={"client":{"clientName":"WEB","clientVersion":"2.20260918.00.00","hl":"ja","gl":"JP"}}
 def call(ep, body):
     body=dict(body); body["context"]=CTX
-    r=urllib.request.Request(API+ep+"?prettyPrint=false", json.dumps(body).encode(), {"Content-Type":"application/json"})
+    payload=json.dumps(body).encode()
+    # urllib の chunked 読みがこのVMの出口で途切れる（IncompleteRead）ため curl を主経路にする（2026-12-06 実測で確定）
+    p=subprocess.run(["curl","-s","-X","POST",API+ep+"?prettyPrint=false","-H","Content-Type: application/json","--data-binary","@"+"-"], input=payload, capture_output=True, timeout=60)
+    if p.returncode==0 and p.stdout:
+        return json.loads(p.stdout)
+    r=urllib.request.Request(API+ep+"?prettyPrint=false", payload, {"Content-Type":"application/json"})
     return json.load(urllib.request.urlopen(r, timeout=30))
 def walk(o, key):
     if isinstance(o, dict):
@@ -26,7 +31,12 @@ def shorts(bid, pages=6):
         for s in walk(d,"shortsLockupViewModel"):
             om=s.get("overlayMetadata",{})
             vid=s.get("onTap",{}).get("innertubeCommand",{}).get("reelWatchEndpoint",{}).get("videoId")
-            out.append((vid, om.get("primaryText",{}).get("content"), om.get("secondaryText",{}).get("content")))
+            # 2026-12-10: 再生数が secondaryText から secondRow.metadataParts へ移った（旧形式も併記対応）
+            vc = om.get("secondaryText",{}).get("content")
+            if not vc:
+                parts = om.get("secondRow",{}).get("metadataParts",[])
+                vc = parts[0].get("text",{}).get("content") if parts else None
+            out.append((vid, om.get("primaryText",{}).get("content"), vc))
         # 続きのページの鍵は一覧の末尾(continuationItemRenderer)にある。ほかの continuationEndpoint は並べ替えなど
         tok=[c["continuationEndpoint"]["continuationCommand"]["token"] for c in walk(d,"continuationItemRenderer")
              if "continuationCommand" in c.get("continuationEndpoint",{})]

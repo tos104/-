@@ -53,7 +53,8 @@ F_CAP = os.path.join(HERE, "fonts", "MPLUSRounded1c-Black.ttf")
 F_TAG = os.path.join(HERE, "fonts", "MPLUSRounded1c-Bold.ttf")
 BG = (212, 221, 229)          # 見本の背景 #D4DDE5(実測)
 INK = (16, 18, 20)
-COLORS = {"blue": (31, 104, 176), "red": (150, 34, 32), "ink": INK, "green": (24, 140, 84), "amber": (168, 112, 0)}
+COLORS = {"blue": (31, 104, 176), "red": (150, 34, 32), "ink": INK, "green": (24, 140, 84), "amber": (168, 112, 0),
+          "orange": (245, 160, 60)}   # ユーザーの手描きの印の色(2026-12-14)
 PANEL_Y, PANEL_H = 420, 780   # チャートを置く帯(横長のチャートで余白が出すぎないよう低めにする)
 CAP_Y, CAP_W = 1270, 860      # 説明文(YouTube ショートの下部 UI より上に収める)
 REC_WHITE = [(0, 0, 1280, 40), (0, 500, 1280, 588), (1215, 0, 1280, 588),   # 録画の画面上部・操作ボタン・価格目盛り
@@ -440,9 +441,14 @@ def draw_tate(im, text, f, fill, n, side="left", y_top=None, right_edge=None, ce
             td = ImageDraw.Draw(tile)
             kw = dict(font=f, fill=fill + (255,), stroke_width=max(4, size // 10), stroke_fill=BG + (255,))
             if len(ch) in (2, 3):                        # 縦中横: 2〜3 桁をマスの幅に収めて中央に
-                fs = font(f.path, int(size * (0.72 if len(ch) == 2 else 0.52)))
+                fs = font(f.path, int(size * 0.72))      # 3 桁も同じ大きさで描き、横だけ詰める(0.52 では小さいと指摘 2026-12-14)
                 td.text((size, size), ch, font=fs, anchor="mm", fill=fill + (255,), stroke_width=max(4, size // 10),
                         stroke_fill=BG + (255,))
+                bb = tile.getbbox()
+                if bb and bb[2] - bb[0] > size * 1.1:
+                    g_ = tile.crop((bb[0], 0, bb[2], size * 2)).resize((int(size * 1.1), size * 2), Image.LANCZOS)
+                    tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+                    tile.paste(g_, (size - g_.width // 2, 0))
             elif ch in TATE_ROT and ord(ch) < 0x3000:      # 半角の記号は vert で縦にならないので回す
                 td.text((size, size), ch, anchor="mm", **kw)
                 tile = tile.rotate(-90)

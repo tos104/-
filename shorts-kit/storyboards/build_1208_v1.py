@@ -155,6 +155,8 @@ S.append({"diagram": "steps", "dur": 9.0, "panel_y": 680,
             {"type": "dot", "step": 0, "dt": 1.0, "x": 603, "y": 1640, "color": "red", "text": "売ると…", "size": 32},
             {"type": "line", "step": 1, "width": 6, "p": [[266, 1283], [338, 1283]]},
             {"type": "line", "step": 1, "dt": 0.6, "width": 6, "p": [[739, 1113], [811, 1113]]},
+            # 前の高値から新しい高値へ矢印(チャートの①と同じ位置・同じ赤。2026-12-15 ユーザー指示)
+            {"type": "arrow", "step": 1, "dt": 0.7, "p": [[350, 1290], [700, 1148]], "color": "mark"},
             # 丸は素材の赤丸と同じ赤・太さ(基準 5px × 横の倍率 0.74 ≒ 4)。位置と時刻は v2 と同じ
             {"type": "ring", "step": 2, "dt": 0.4, "x": 805, "y": 1350, "r": 27, "width": 4, "color": "mark"},
             {"type": "ring", "step": 3, "dt": 0.6, "x": retest_x, "y": py(retest_x), "r": 27, "width": 4, "color": "mark"},

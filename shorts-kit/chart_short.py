@@ -978,6 +978,14 @@ def draw_steps(im, t, dur, s):
                 elif p >= 1:
                     for lx, ly, txt in it.get("labels", []):
                         d.text(P((lx, ly)), txt, font=font(F_HEAD, 32), fill=col, anchor="md", **kw)
+            elif it["type"] == "arrow" and front:  # 矢印(チャートのカットの矢印と同じ形。2026-12-15 ユーザー指示)
+                (ax, ay), (bx, by) = P(it["p"][0]), P(it["p"][1])
+                ex, ey = ax + (bx - ax) * p, ay + (by - ay) * p
+                w_ = it.get("width", 7)
+                d.line((ax, ay, ex, ey), fill=col, width=w_)
+                ang = np.arctan2(ey - ay, ex - ax)
+                for da in (2.6, -2.6):
+                    d.line((ex, ey, ex + 22 * np.cos(ang + da), ey + 22 * np.sin(ang + da)), fill=col, width=w_)
             elif it["type"] == "ring" and front:  # 注目の所を赤丸で囲む(チャートの赤丸と同じ。2026-12-05 ユーザー指定)
                 x, y = P((it["x"], it["y"]))
                 r = it.get("r", 30) * (0.85 + 0.15 * p)
